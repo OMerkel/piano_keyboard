@@ -20,6 +20,7 @@ import {
 registerOfflineSupport();
 
 const STORAGE_KEY = "piano-keyboard-octaves";
+const DEFAULT_SONG_ID = "es-klappert-die-muehle";
 const audioEngine = createAudioEngine();
 const settingsElements = Object.freeze({
   panel: requireElement("#settings-panel"),
@@ -56,9 +57,14 @@ if (elements.octaveInputs.length === 0) {
   throw new Error("The octave controls are missing from the piano page.");
 }
 
+const defaultSong = SONGS.find(({ id }) => id === DEFAULT_SONG_ID);
+if (!defaultSong) {
+  throw new Error(`The default song, "${DEFAULT_SONG_ID}", is missing from the catalog.`);
+}
+
 let appState = Object.freeze({
   selectedOctaves: loadOctaves(),
-  selectedSong: SONGS[0],
+  selectedSong: defaultSong,
   songPosition: 0,
   autoplaySession: null,
 });

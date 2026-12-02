@@ -432,6 +432,11 @@ button {
   background: linear-gradient(180deg, #fff 0%, #f2edff 100%);
 }
 
+.key-white.is-next {
+  border-color: #79bd8f;
+  background: linear-gradient(180deg, #e1f8e7 0%, #d2f2da 78%, #c3ebce 100%);
+}
+
 .key-white.is-pressed {
   z-index: 2;
   transform: translateY(3px);
@@ -463,6 +468,12 @@ button {
   background: linear-gradient(100deg, #555064 0%, #272433 30%, #12131b 100%);
 }
 
+.key-black.is-next {
+  border-color: #6ca77a;
+  color: #36563e;
+  background: linear-gradient(100deg, #dcf5e1 0%, #c7edcf 35%, #b1e3be 100%);
+}
+
 .key-black.is-pressed {
   height: calc(62% + 3px);
   border-bottom-width: 1px;
@@ -489,6 +500,10 @@ button {
 .key-black .key-shortcut {
   color: #9a98a8;
   font-size: clamp(3px, calc(35cqw / var(--white-count)), 7px);
+}
+
+.key-black.is-next .key-shortcut {
+  color: #4b6c53;
 }
 
 .keyboard-hint {
@@ -911,7 +926,8 @@ figure.diagram img {
 }
 
 figure.diagram figcaption {
-  background-color: #666; color: #fff;
+  background-color: #666;
+  color: #fff;
   font-style: italic;
   width: 100%;
   padding: 5px;
@@ -945,7 +961,8 @@ figure.author embed {
 }
 
 figure.author figcaption {
-  background-color: #666; color: #fff;
+  background-color: #666;
+  color: #fff;
   font-style: italic;
   width: 100%;
   padding: 5px;
