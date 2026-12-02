@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10131d">
+    <meta name="AUTHOR" content="Oliver Merkel" />
+    <meta name="COPYRIGHT" content="Oliver Merkel" />
+    <title>Piano Keyboard</title>
+    <link rel="icon" href="img/icons/favicon.ico" sizes="any">
+    <link rel="apple-touch-icon" href="img/icons/pianokeyboard192.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="css/styles.css">
+    <script type="module" src="js/app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <button class="menu-button" id="menu-button" type="button" aria-label="Open settings" aria-expanded="false" aria-controls="settings-panel">
+          <span></span><span></span><span></span>
+        </button>
+        <a class="wordmark" href="./" aria-label="Piano Keyboard home">
+          <span class="wordmark-icon" aria-hidden="true">♫</span>
+          <span>Piano <span class="wordmark-light">Keyboard</span></span>
+        </a>
+        <div class="topbar-spacer"></div>
+        <div class="audio-status" id="audio-status" role="status" aria-live="polite">
+          <span class="status-dot"></span>
+          <span id="status-text">Ready to play</span>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <section class="intro" aria-labelledby="page-title">
+          <p class="eyebrow">YOUR LITTLE PIANO STUDIO</p>
+          <h1 id="page-title">Make some music.</h1>
+          <p class="intro-copy">A piano, right here. Pick a key and play.</p>
+        </section>
+
+        <section class="instrument" aria-label="Piano instrument">
+          <div class="practice-controls">
+            <label class="control-field" for="play-mode">Play mode
+              <select id="play-mode">
+                <option value="free">Free play</option>
+                <option value="guide">Guide mode</option>
+              </select>
+            </label>
+            <div class="song-controls" id="song-controls" hidden>
+              <label class="control-field" for="song-select">Song
+                <select id="song-select"></select>
+              </label>
+              <button class="restart-button" id="autoplay-song" type="button" aria-pressed="false">Autoplay</button>
+              <button class="restart-button" id="restart-song" type="button">Restart</button>
+            </div>
+          </div>
+          <p class="guide-status" id="guide-status" role="status" aria-live="polite" hidden></p>
+          <div class="instrument-heading">
+            <div>
+              <p class="section-label">THE KEYBOARD</p>
+              <h2 id="range-label">C4 — C6 <span class="range-detail">· 2 octaves</span></h2>
+            </div>
+            <div class="playing-note" aria-live="polite" aria-atomic="true">
+              <span class="playing-caption">NOW PLAYING</span>
+              <span class="playing-name" id="playing-name">—</span>
+            </div>
+          </div>
+          <div class="piano-scroll">
+            <section class="piano" id="piano" aria-label="Piano keyboard"></section>
+          </div>
+          <p class="keyboard-hint"><span class="hint-key">A</span> to <span class="hint-key">3</span> on your keyboard, or tap any piano key</p>
+        </section>
+
+        <section class="tip-card" aria-label="Playing tip">
+          <span class="tip-icon" aria-hidden="true">✦</span>
+          <p><strong>Try a little melody.</strong> The keys on your computer keyboard play the first two octaves.</p>
+        </section>
+      </main>
+
+      <aside class="settings-panel" id="settings-panel" aria-label="Navigation" aria-hidden="true" inert>
+        <div class="panel-heading">
+          <div>
+            <p class="section-label">PERSONALIZE</p>
+            <h2>Navigation</h2>
+          </div>
+          <button class="close-button" id="close-settings" type="button" aria-label="Close settings">×</button>
+        </div>
+        <nav class="settings-navigation" aria-label="Settings pages">
+          <button class="settings-navigation-link" id="open-options" type="button">Options...</button>
+          <button class="settings-navigation-link" id="open-about" type="button">About...</button>
+        </nav>
+      </aside>
+      <dialog class="app-dialog" id="options-dialog" aria-labelledby="options-title">
+        <div class="dialog-content">
+          <div class="panel-heading">
+            <div>
+              <p class="section-label">PERSONALIZE</p>
+              <h2 id="options-title">Settings</h2>
+            </div>
+            <button class="close-button" id="close-options" type="button" aria-label="Close options">×</button>
+          </div>
+          <fieldset class="octave-options">
+            <legend>Number of octaves</legend>
+            <p>Choose how many keys to show.</p>
+            <label class="octave-choice">
+              <input type="radio" name="octaves" value="1">
+              <span class="choice-copy"><strong>One octave</strong><small>13 keys · C4 to C5</small></span>
+              <span class="choice-check" aria-hidden="true"></span>
+            </label>
+            <label class="octave-choice">
+              <input type="radio" name="octaves" value="2" checked>
+              <span class="choice-copy"><strong>Two octaves</strong><small>25 keys · C4 to C6</small></span>
+              <span class="choice-check" aria-hidden="true"></span>
+            </label>
+            <label class="octave-choice">
+              <input type="radio" name="octaves" value="3">
+              <span class="choice-copy"><strong>Three octaves</strong><small>37 keys · C3 to C6</small></span>
+              <span class="choice-check" aria-hidden="true"></span>
+            </label>
+          </fieldset>
+          <div class="panel-footer">
+            <span class="footer-note-icon" aria-hidden="true">♪</span>
+            <p>Your selection is saved on this device.</p>
+          </div>
+        </div>
+      </dialog>
+	  <!-- About Page -->
+      <dialog class="app-dialog" id="about-dialog" aria-labelledby="about-title">
+        <div class="dialog-content">
+          <div class="panel-heading">
+            <div>
+              <p class="section-label">PIANO KEYBOARD</p>
+              <h2 id="about-title">About</h2>
+            </div>
+            <button class="close-button" id="close-about" type="button" aria-label="Close about">×</button>
+          </div>
+          <div class="about-content">
+            <p>A browser-based piano for playing notes and practicing melodies.</p>
+        <h3>License</h3>
+
+        <figure class="diagram" style="float:right;margin-left:12px;width:35%;">
+          <img src="img/oliver_piano.jpg" alt="Oliver Merkel" />
+          <figcaption>
+            Oliver Merkel,
+            <a rel="license" href="http://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank">cc-by-nc-nd 4.0</a>.
+          </figcaption>
+        </figure>
+        <p>
+          Copyright &copy; 2026<br />
+          <em>@author</em> Oliver Merkel, Merkel(dot)Oliver(at) web(dot)de.<br />
+          All rights reserved. Logos, brands, and trademarks belong to their respective owners.
+        </p>
+        <p>All source code (HTML, JavaScript, CSS) is released under the <strong>MIT License</strong>.</p>
+        <p>
+          Images are licensed under
+          <a rel="license" href="http://creativecommons.org/licenses/by-nc-sa/4.0" target="_blank">
+            Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License
+          </a> unless stated otherwise.
+        </p>
+        <br clear="all" />
+
+        <details>
+          <summary>Third-party Code Licenses</summary>
+          <div>
+            <p>This version uses <strong>no third-party runtime libraries</strong>.</p>
+          </div>
+        </details>
+        <br clear="all" />
+
+        <details>
+        <summary>MIT License</summary>
+        <div>
+          <p>Copyright 2026 Oliver Merkel, merkel.oliver@web.de</p>
+          <p style="margin-top:10px">Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p>
+          <p style="margin-top:10px">The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p>
+          <p style="margin-top:10px">THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
+        </div>
+        </details>
+
+          </div>
+        </div>
+      </dialog>
+      <button class="panel-backdrop" id="panel-backdrop" type="button" aria-label="Close settings"></button>
+    </div>
+  </body>
+</html>

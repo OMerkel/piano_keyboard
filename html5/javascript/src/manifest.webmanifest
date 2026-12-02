@@ -1,0 +1,23 @@
+{
+  "name": "Piano Keyboard",
+  "short_name": "Piano",
+  "description": "Play a piano and practice melodies.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10131d",
+  "theme_color": "#10131d",
+  "icons": [
+    {
+      "src": "img/icons/pianokeyboard192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "img/icons/pianokeyboard512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
