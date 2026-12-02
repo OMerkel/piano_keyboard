@@ -2,6 +2,10 @@
 
 A full-screen HTML5 and JavaScript piano for playing melodies with an on-screen keyboard or your computer keyboard. Notes are synthesized with the Web Audio API; no audio files or runtime dependencies are required.
 
+## Play Music Online
+
+- [Start playing music now...](https://omerkel.github.io/piano_keyboard/html5/javascript/src/)
+
 ## Features
 
 - Play synthesized piano notes by clicking, tapping, or using keyboard shortcuts.
