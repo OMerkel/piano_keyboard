@@ -14,7 +14,7 @@ The application has no server-side runtime, audio assets, or runtime package
 dependencies. The browser loads native JavaScript modules from the project
 files.
 
-## Flow text
+## Application overview
 
 The browser loads `index.html`, its stylesheet, and the `app.js` entry module.
 The app reads the saved octave selection and composes the frozen song catalog,
@@ -46,6 +46,13 @@ hiding the page stops active audio.
 
 ## Flow chart
 
+This flow chart follows the app from loading the page to responding to user
+actions. The arrows show the order of steps, and the diamond shapes represent
+decisions, such as whether a played note is the expected one in Guide mode.
+The paths illustrate how manual playing, autoplay, settings, and interruptions
+affect the display and playback. Returning to the render step means the app
+updates the interface to reflect its current state.
+
 ```mermaid
 flowchart TD
     Browser[Browser loads index.html] --> Modules[Load native JS modules]
@@ -75,6 +82,13 @@ flowchart TD
 
 ## State chart
 
+This state chart describes the different ways the piano can be used, rather
+than individual notes. Each box represents a state, and a labelled arrow shows
+the action or event that moves the app to another state. The app starts in
+Free play; choosing Guide mode enables manual practice, which can lead to
+autoplay or song completion. The chart also shows how restarting, changing
+settings, or hiding the page affects practice and playback.
+
 ```mermaid
 stateDiagram-v2
     [*] --> FreePlay
@@ -97,6 +111,12 @@ stateDiagram-v2
 
 ## Menu state chart
 
+This chart focuses on navigation separately from the piano's playing states.
+The sidebar starts closed and opens when the learner activates the hamburger
+button. From there, the learner can open either the Options or About dialog.
+Closing a panel with its close control, backdrop, or Escape returns navigation
+to the closed-sidebar state.
+
 ```mermaid
 stateDiagram-v2
     [*] --> SidebarClosed
@@ -109,6 +129,14 @@ stateDiagram-v2
 ```
 
 ## Object message exchange
+
+This sequence diagram shows how the learner and app components cooperate when
+a key is played. Read it from top to bottom: each horizontal arrow represents
+one component sending a request or returning a result to another. The app
+first calculates and renders the keyboard, then directs the audio engine to
+create a voice in response to input. The optional block shows the extra steps
+for a correct note in Guide mode: advancing progress and highlighting the
+next note.
 
 ```mermaid
 sequenceDiagram
@@ -137,6 +165,13 @@ sequenceDiagram
 ```
 
 ## Deployment diagram
+
+This deployment diagram shows where the app's files and browser services fit
+together when someone uses the app. A static server supplies the page, styles,
+JavaScript modules, manifest, and icons to the learner's browser; it does not
+run the piano's logic. Inside the browser, local storage retains preferences,
+the Web Audio API produces sound, and the service worker manages a cache of
+app files. The cache allows previously installed app assets to be used offline.
 
 ```mermaid
 flowchart LR
@@ -180,6 +215,13 @@ is not the supported run path.
 
 ## Module dependency diagram
 
+This diagram maps which parts of the code use other parts. An arrow points from
+the file or module that needs something to the file or module it depends on.
+The page starts the app module, which brings together the song data, piano
+calculations, audio, interface, and offline support. The dotted arrow indicates
+that the catalog supplies data to the app; the offline path shows how the
+service-worker bootstrap reaches the worker implementation.
+
 ```mermaid
 flowchart TD
     HTML[index.html] --> App[js/app.js]
@@ -203,9 +245,13 @@ calculations independent of browser rendering and audio side effects.
 
 ## Class diagram
 
-The implementation uses functions and ES modules rather than class instances.
-This UML-style module diagram shows their public responsibilities and
-dependencies.
+This UML-style diagram summarizes the responsibilities of the main modules and
+how they depend on one another. Each box groups a module's important data or
+operations; plus and minus signs distinguish the displayed public operations
+and data from internal state. Dashed arrows show which modules use another
+module, such as the app directing the audio engine and keyboard view. The
+implementation uses functions and ES modules rather than class instances, so
+the boxes describe modules, not objects created from classes.
 
 ```mermaid
 classDiagram

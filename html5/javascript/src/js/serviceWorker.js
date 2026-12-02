@@ -1,6 +1,6 @@
 /** Precache and serve the app shell for offline use. */
 const CACHE_PREFIX = `piano-keyboard:${self.registration.scope}:`;
-const CACHE_NAME = `${CACHE_PREFIX}v6`;
+const CACHE_NAME = `${CACHE_PREFIX}v28`;
 const ASSETS = Object.freeze([
   "./",
   "./index.html",
