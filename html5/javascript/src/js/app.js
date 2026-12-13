@@ -2,6 +2,7 @@
 import { SONGS } from "./data/songs.js";
 import { getDisplayedOctaves, noteName, SHORTCUT_CODES } from "./domain/pianoModel.js";
 import { createAudioEngine } from "./services/audioEngine.js";
+import { createAutoplayScheduler } from "./services/autoplayScheduler.js";
 import { registerOfflineSupport } from "./services/offlineSupport.js";
 import {
   clearNoteParticles,
@@ -191,7 +192,7 @@ function selectOctaves(octaves) {
  */
 async function startAutoplay() {
   stopAllNotes();
-  const session = { voices: [], frame: null, nextIndex: 0, currentKey: null };
+  const session = { notes: [], scheduler: null, frame: null, nextIndex: 0, currentKey: null };
   updateState({ autoplaySession: session, songPosition: 0 });
   clearNoteParticles(elements.piano);
   renderGuideState();
@@ -204,21 +205,30 @@ async function startAutoplay() {
 
     const song = appState.selectedSong;
     const secondsPerTick = song.microsecondsPerBeat / 1000000 / song.ticksPerBeat;
-    let when = audioEngine.currentTime + 0.05 + song.leadInTicks * secondsPerTick;
+    let offset = 0;
     for (const note of song.notes) {
       const duration = note.durationTicks * secondsPerTick;
-      const voice = audioEngine.createVoice(note.midi, when, duration);
-      session.voices.push({
-        ...voice,
+      session.notes.push({
         key: elements.piano.querySelector(`[data-midi="${note.midi}"]`),
         midi: note.midi,
-        start: when,
-        end: when + duration,
+        start: offset,
+        end: offset + duration,
       });
-      when += note.stepTicks * secondsPerTick;
+      offset += note.stepTicks * secondsPerTick;
     }
 
-    const finish = when;
+    const start = audioEngine.currentTime + 0.05 + song.leadInTicks * secondsPerTick;
+    for (const note of session.notes) {
+      note.start += start;
+      note.end += start;
+    }
+    const finish = start + offset;
+    session.scheduler = createAutoplayScheduler({
+      notes: session.notes,
+      audioEngine,
+      onError: handleAutoplayError,
+    });
+    session.scheduler.start();
 
     /**
      * Updates note highlighting and progress for the active autoplay session.
@@ -230,23 +240,23 @@ async function startAutoplay() {
 
       const now = audioEngine.currentTime;
       while (
-        session.nextIndex < session.voices.length &&
-        session.voices[session.nextIndex].start <= now
+        session.nextIndex < session.notes.length &&
+        session.notes[session.nextIndex].start <= now
       ) {
         session.nextIndex += 1;
         updateState({ songPosition: session.nextIndex });
         renderGuideState();
       }
 
-      const voice = session.voices[session.nextIndex - 1];
-      const key = voice && now < voice.end ? voice.key : null;
+      const note = session.notes[session.nextIndex - 1];
+      const key = note && now < note.end ? note.key : null;
       if (session.currentKey !== key) {
         session.currentKey?.classList.remove("is-pressed");
         key?.classList.add("is-pressed");
         session.currentKey = key;
       }
 
-      elements.playingName.textContent = key ? noteName(voice.midi) : "—";
+      elements.playingName.textContent = key ? noteName(note.midi) : "—";
       elements.statusText.textContent = key ? "Autoplay" : "Autoplay · rest";
       elements.status.classList.toggle("is-active", Boolean(key));
 
@@ -259,12 +269,20 @@ async function startAutoplay() {
 
     updatePlayback();
   } catch (error) {
+    handleAutoplayError(error);
+  }
+
+  /**
+   * Stops playback and reports an error for this autoplay session.
+   * @param {unknown} error - Playback error.
+   */
+  function handleAutoplayError(error) {
     if (appState.autoplaySession === session) {
       stopAutoplay();
       elements.guideStatus.textContent = "Autoplay unavailable. Please try again.";
       elements.statusText.textContent = "Audio unavailable";
     }
-    console.error("Could not start autoplay.", error);
+    console.error("Autoplay failed.", error);
   }
 }
 
@@ -282,9 +300,7 @@ function stopAutoplay() {
     window.cancelAnimationFrame(session.frame);
   }
   session.currentKey?.classList.remove("is-pressed");
-  session.voices.forEach((voice) => {
-    audioEngine.stopVoice(voice);
-  });
+  session.scheduler?.stop();
   elements.playingName.textContent = "—";
   elements.statusText.textContent = "Ready to play";
   elements.status.classList.remove("is-active");

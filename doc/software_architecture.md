@@ -42,10 +42,10 @@ advances the current song position; the view highlights the next note and
 updates progress. During manual guiding, the entire next key is highlighted
 light green while its darker green circle marker remains visible. This larger
 target stays easier to see on touchscreens when a learner's hand might cover
-the circle. Autoplay schedules every song note against the audio clock and uses
-animation frames to synchronize highlighting. Changing the song, mode, or octave
-count resets or stops the relevant playback. Losing focus or hiding the page
-stops active audio.
+the circle. Autoplay schedules notes in a rolling window against the audio clock
+and uses animation frames to synchronize highlighting. Changing the song,
+mode, or octave count resets or stops the relevant playback. Losing focus or
+hiding the page stops active audio.
 
 ## Flow chart
 
@@ -187,6 +187,7 @@ flowchart LR
     Catalog[js/data/songs.js]
     Model[js/domain/pianoModel.js]
     Audio[js/services/audioEngine.js]
+    Scheduler[js/services/autoplayScheduler.js]
     UI[js/ui modules]
     Storage[(Browser localStorage)]
     WebAudio[Web Audio API]
@@ -202,6 +203,7 @@ flowchart LR
     Server --> Catalog
     Server --> Model
     Server --> Audio
+    Server --> Scheduler
     Server --> UI
     Server --> Manifest
     Browser --> Worker
@@ -231,6 +233,8 @@ flowchart TD
     App --> Catalog[js/data/songs.js]
     App --> Model[js/domain/pianoModel.js]
     App --> Audio[js/services/audioEngine.js]
+    App --> Scheduler[js/services/autoplayScheduler.js]
+    Scheduler --> Audio
     App --> Keyboard[js/ui/keyboardView.js]
     App --> Settings[js/ui/settingsView.js]
     App --> Offline[js/services/offlineSupport.js]
@@ -242,9 +246,21 @@ flowchart TD
 
 `app.js` is the composition root and owns application orchestration. The
 catalog is immutable data; the model contains pure calculations; the audio
-service owns Web Audio resources; UI modules perform DOM presentation, sidebar
-transitions, and modal-dialog behavior. The dependency direction keeps domain
-calculations independent of browser rendering and audio side effects.
+service owns Web Audio resources; the autoplay scheduler creates only upcoming
+voices and stops those still active or queued when playback ends. UI modules
+perform DOM presentation, sidebar transitions, and modal-dialog behavior. The
+dependency direction keeps domain calculations independent of browser rendering
+and audio side effects.
+
+### Rolling scheduling window
+
+Crackling was observed on mobile during autoplay of Canon in D and Largo
+al factotum, while shorter songs played without crackling.
+Previously, autoplay created an oscillator and a gain node for every note
+upfront: 593 and 575 voices, respectively. Autoplay now uses a rolling
+scheduling window and releases finished voices to reduce resource usage.
+Mobile testing confirmed that the crackling is no longer observed with this
+change.
 
 ## Class diagram
 
@@ -281,6 +297,10 @@ classDiagram
         +releaseVoice(voice)
         +stopVoice(voice)
     }
+    class AutoplayScheduler {
+        +start()
+        +stop()
+    }
     class KeyboardView {
         +renderKeyboard(state)
         +renderGuide(state)
@@ -296,6 +316,8 @@ classDiagram
     AppModule ..> SongCatalog : reads immutable data
     AppModule ..> PianoModel : calculates keyboard state
     AppModule ..> AudioEngine : controls audio lifecycle
+    AppModule ..> AutoplayScheduler : schedules autoplay
+    AutoplayScheduler ..> AudioEngine : creates and stops voices
     AppModule ..> KeyboardView : renders piano and guide
     AppModule ..> SettingsView : opens and closes settings
     KeyboardView ..> PianoModel : uses pure calculations

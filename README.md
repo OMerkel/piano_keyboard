@@ -181,6 +181,7 @@ __Es klappert die Mühle__ remains the default selection.
 │   │   │   └── pianoModel.js
 │   │   ├── services/
 │   │   │   ├── audioEngine.js
+│   │   │   ├── autoplayScheduler.js
 │   │   │   └── offlineSupport.js
 │   │   └── ui/
 │   │       ├── keyboardView.js
@@ -188,6 +189,8 @@ __Es klappert die Mühle__ remains the default selection.
 │   ├── index.html
 │   ├── manifest.webmanifest
 │   └── service-worker.js
+├── tests/
+│   └── autoplayScheduler.test.js
 ├── .vscode/
 │   └── settings.json
 ├── AGENTS.md
@@ -207,7 +210,8 @@ the application source; markdownlint checks all repository Markdown files.
 
 Install the development tools with `npm install`. Run `npm run format` to format
 the JavaScript modules with Biome, or `npm run check` to check JavaScript and
-Markdown formatting and lint rules.
+Markdown formatting and lint rules. Run `node --test tests/autoplayScheduler.test.js`
+to check autoplay scheduling.
 
 When deploying changed app assets, increment the cache version in
 `html5/javascript/src/js/serviceWorker.js` so the next service-worker update
