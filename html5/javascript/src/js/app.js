@@ -13,6 +13,7 @@ import {
   renderGuide,
   renderKeyboard,
   showCorrectNoteParticles,
+  suppressKeyContextMenu,
 } from "./ui/keyboardView.js";
 import {
   closeModalDialog,
@@ -644,6 +645,7 @@ function setupEventListeners() {
   elements.piano.addEventListener("pointerup", handlePointerUp);
   elements.piano.addEventListener("pointercancel", handlePointerUp);
   elements.piano.addEventListener("lostpointercapture", handlePointerUp);
+  elements.piano.addEventListener("contextmenu", suppressKeyContextMenu);
   elements.piano.addEventListener("click", handlePianoClick);
   elements.menuButton.addEventListener("click", handleMenuClick);
   elements.closeButton.addEventListener("click", handleCloseSettings);

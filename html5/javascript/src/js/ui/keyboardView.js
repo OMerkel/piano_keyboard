@@ -9,6 +9,16 @@ import {
 } from "../domain/pianoModel.js";
 
 /**
+ * Suppresses the native context menu only on piano keys.
+ * @param {Event} event - Context menu event delegated from the piano.
+ */
+export function suppressKeyContextMenu(event) {
+  if (event.target instanceof Element && event.target.closest(".key")) {
+    event.preventDefault();
+  }
+}
+
+/**
  * Renders keys and range information from the current application state.
  * @param {object} options - DOM references and presentation state.
  * @returns {number} Number of octaves currently displayed.

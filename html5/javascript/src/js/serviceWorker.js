@@ -1,6 +1,6 @@
 /** Precache and serve the app shell for offline use. */
 const CACHE_PREFIX = `piano-keyboard:${self.registration.scope}:`;
-const CACHE_NAME = `${CACHE_PREFIX}v31-95e0c34993ec0a46`;
+const CACHE_NAME = `${CACHE_PREFIX}v32-95e0c34993ec0a46`;
 const MIDI_DIRECTORY = new URL("asset/midi/", self.registration.scope);
 const MIDI_INDEX = new URL("manifest.json", MIDI_DIRECTORY);
 const ASSETS = Object.freeze([

@@ -143,6 +143,8 @@ the circle. Autoplay schedules notes in a rolling window against the audio clock
 and uses animation frames to synchronize highlighting. Changing the song,
 mode, or octave count resets or stops the relevant playback. Losing focus or
 hiding the page stops active audio.
+Native context menus and touch callouts are suppressed on piano keys, so a
+touch can sustain a note until release without opening a browser menu.
 
 ## Flow chart
 

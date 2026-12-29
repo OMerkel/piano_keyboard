@@ -146,6 +146,8 @@ and every indexed MIDI file.
 ## Use
 
 - Click, tap, or focus a piano key and press Enter or Space to play it.
+- Touch and hold a piano key, or hold the mouse button, to sustain a note.
+  Context menus are disabled on piano keys.
 - Use the computer keyboard shortcuts shown on the keys. The first octave starts at __A__; the next octave starts at __K__.
 - Open the hamburger menu and choose __Options...__ to select one, two, or three octaves. Two octaves are shown by default, and the selection is saved on the device.
 - Choose __About...__ to view the app description, MIT license, and contact placeholder.
@@ -333,6 +335,7 @@ Reload after the updated service worker activates to use the new offline cache.
 ├── tests/
 │   ├── __init__.py
 │   ├── autoplayScheduler.test.js
+│   ├── keyboardView.test.js
 │   ├── midiManifest.test.js
 │   ├── pianoModel.test.js
 │   ├── songCatalog.test.js
