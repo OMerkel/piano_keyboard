@@ -10,29 +10,126 @@ preferences, responsive layout, accessible controls, and reduced-motion support
 are part of the user-facing experience. The app supports homescreen installation
 and offline use after its initial online visit.
 
-The application has no server-side runtime, audio assets, or runtime package
-dependencies. The browser loads native JavaScript modules from the project
-files.
+The application has no server-side runtime, prerecorded audio assets, or
+runtime package dependencies. The browser loads native JavaScript modules
+and MIDI files from the app directory.
+
+The repository also includes a separate Python desktop utility for viewing
+project MIDI files as scores. It runs locally and is not part of the browser
+app or its offline cache.
+
+## MIDI score viewer architecture
+
+The `python/song_edit.py` entry point handles command-line arguments and starts
+the Tkinter event loop. Its components live in `python/song_editor/`:
+
+- `midi.py` parses MIDI bytes into immutable score and note values without
+  reading files or accessing the UI. It retains catalog IDs from `id=` text
+  events and decodes UTF-8 track names.
+- `window.py` owns the window, file and save-folder selection, file reading,
+  overwrite confirmation, and error dialogs. It connects the note-action
+  toolbar to the view. A score-update event keeps its caption aligned with an
+  edited title. New MIDI asks for confirmation before replacing a score and
+  displays the generated scale as unsaved.
+- `midi_save.py` validates and encodes a committed score, rejecting unsupported
+  voices, overlaps, time signatures, and other data that would violate the
+  MIDI specification. It sanitizes the output filename while preserving the
+  UTF-8 track name and atomically replaces saved files.
+- `score_edit.py` recovers per-note duration and step values and applies
+  immutable timing edits. It preserves each track/channel's lead-in and note
+  identity while shifting subsequent starts by edited steps. Metadata edits
+  replace title, tempo, and tick division; accepted title changes derive a
+  lowercase dashed ID with German umlaut transliteration. Stored MIDI IDs,
+  including legacy catalog exceptions, remain unchanged until retitling.
+  Lead-in edits shift all notes and the score end together without changing
+  duration or spacing.
+  It also creates a new score with a C4–C5 eighth-note scale, 480 ticks per
+  beat, 120 BPM, zero lead-in, and a title-derived ID.
+  Insertion copies a chosen note before or after its position; deletion closes
+  its step. Only later notes of that track/channel move. Structural results
+  carry retained per-voice steps and the new selection, so other voices'
+  final rests are not enlarged when the global score end changes.
+- `note_actions.py` presents selection-aware toolbar buttons for insertion
+  and deletion. It listens for selection and score-update events, disables
+  buttons while an action is pending, and exposes Add note for an empty score.
+- `metadata_controls.py` owns the five catalog-field entries above the staff.
+  The ID entry is read-only. It validates titles that can generate an ID and
+  MIDI numeric ranges, preserves absent metadata, and reports field errors.
+  Metadata is committed as a group.
+- `score_layout.py` calculates staff, measure, and note positions without
+  accessing the UI.
+- `score_view.py` draws the score, metadata panel, and per-note controls on a
+  supplied Tkinter canvas. Note and metadata keystrokes restart one shared
+  two-second Tk timer.
+  After the idle interval, valid entries replace immutable note and score
+  values and redraw once; invalid notes stay unchanged, and invalid metadata
+  does not discard independently valid note edits.
+  Redraws synchronize the read-only ID with the committed score.
+  Entry focus or a notehead click selects and highlights a note. A toolbar
+  request captures that index and shares the idle timer with ordinary edits.
+  Invalid entries block structural changes without losing their input.
+  Accepted structural changes rebuild index-bound controls and select the
+  inserted note or a remaining neighbor.
+  Saving is blocked during pending edits, validation errors, or a failed
+  structural action, so the file cannot silently omit user input.
+  Replacing a score or destroying the canvas cancels pending edits.
+
+When a file is selected, the window reads its bytes, asks the parser for a
+score, and passes the result to the score view. A read or parse error is shown
+without replacing the current score. The viewer assumes 4/4 when no time
+signature is present and labels that assumption. Save MIDI asks for a folder,
+validates and encodes the committed score, confirms replacement, and uses a
+temporary-file replacement to write the result.
+
+```mermaid
+flowchart TD
+    Entry[python/song_edit.py] --> Window[song_editor/window.py]
+    Window --> Parser[song_editor/midi.py]
+    Window --> Save[song_editor/midi_save.py]
+    Save --> Parser
+    Window --> View[song_editor/score_view.py]
+    Window --> Actions[song_editor/note_actions.py]
+    Actions -->|queue selected action| View
+    View -->|selection and score events| Actions
+    View --> Parser
+    View --> Edit[song_editor/score_edit.py]
+    Edit --> Parser
+    View --> Metadata[song_editor/metadata_controls.py]
+    Metadata --> Edit
+    Metadata --> Parser
+    View --> Layout[song_editor/score_layout.py]
+    Layout --> Parser
+    File[(MIDI file)] --> Window
+    Window -->|read bytes| Parser
+    Parser -->|immutable score| Window
+    Window -->|score| View
+    View --> Canvas[Tkinter canvas]
+```
 
 ## Application overview
 
 The browser loads `index.html`, its stylesheet, and the `app.js` entry module.
-The app reads the saved octave selection and composes the frozen song catalog,
-pure piano calculations, Web Audio engine, and UI views. It renders the initial
-keyboard and binds input handlers.
+The app reads the saved octave selection and composes pure piano calculations,
+the Web Audio engine, and UI views. It renders the keyboard immediately and
+loads a filename-only index and MIDI scores asynchronously. The parser creates
+the frozen song catalog from the files. Guide mode becomes available when all
+files load; failures are reported while free play remains available.
 
 The app registers a service worker on secure origins. The manifest supplies
 homescreen metadata and icons. A root-scope worker bootstrap loads the worker
 implementation from `js/`, allowing it to cache the whole app without special
-server headers. The worker pre-caches the app shell and serves its assets
-cache-first; uncached requests use the network. A versioned, scope-specific cache
-is replaced when a new worker activates. Releases that change cached assets must
-increment the cache version. The app supplies no custom installation UI.
+server headers. The MIDI index and scores live under `asset/midi/` in the
+app's deployment directory. The worker pre-caches the app shell and serves
+its assets cache-first; uncached requests use the network. It also caches the MIDI
+index and each indexed score. A versioned, scope-specific cache is replaced
+when a new worker activates. Regenerating the MIDI index updates the cache
+revision when scores change; other cached-asset releases must increment the
+cache version. The app supplies no custom installation UI.
 
-The hamburger button opens a left navigation sidebar. Choosing **Options...**
-or **About...** closes the sidebar and opens the corresponding native modal
+The hamburger button opens a left navigation sidebar. Choosing __Options...__
+or __About...__ closes the sidebar and opens the corresponding native modal
 dialog. The Options dialog retains the saved octave preference controls; the
-About dialog shows the app description, MIT license, and contact placeholder.
+About dialog shows the app description, license, and contact information.
 The sidebar and dialogs can be dismissed with their close controls, backdrop,
 or Escape. Closed panels are inert and removed from accessibility navigation.
 
@@ -95,21 +192,21 @@ settings, or hiding the page affects practice and playback.
 ```mermaid
 stateDiagram-v2
     [*] --> FreePlay
-    FreePlay --> ManualGuide: choose Guide mode
+    FreePlay --> ManualGuide: catalog loaded and Guide mode chosen
     ManualGuide --> FreePlay: choose Free play
     ManualGuide --> ManualGuide: correct note advances
     ManualGuide --> ManualGuide: wrong note sounds without advancing
     ManualGuide --> SongComplete: play final expected note
-    SongComplete --> ManualGuide: restart, song change, or mode change
+    SongComplete --> ManualGuide: restart or song change
+    SongComplete --> FreePlay: choose Free play
     ManualGuide --> Autoplay: start autoplay
     Autoplay --> ManualGuide: stop autoplay
     Autoplay --> SongComplete: autoplay finishes
-    Autoplay --> ManualGuide: song, mode, or octave changes
+    Autoplay --> ManualGuide: song or octave changes
+    Autoplay --> FreePlay: choose Free play
     FreePlay --> FreePlay: change octave count
     ManualGuide --> ManualGuide: change octave count
-    Autoplay --> Suspended: page hidden or window blurred
-    Suspended --> ManualGuide: page visible with guide mode
-    Suspended --> FreePlay: page visible with free-play mode
+    Autoplay --> ManualGuide: page hidden or window blurred
 ```
 
 ## Menu state chart
@@ -152,7 +249,7 @@ sequenceDiagram
 
     Page->>App: Load application module
     App->>Model: Calculate displayed keyboard
-    Model-->>App: Return octave count and note names
+    Model-->>App: Return octave count
     App->>View: Render keyboard and guide
     Learner->>Page: Press a piano key or shortcut
     Page->>App: Dispatch input event
@@ -171,10 +268,10 @@ sequenceDiagram
 
 This deployment diagram shows where the app's files and browser services fit
 together when someone uses the app. A static server supplies the page, styles,
-JavaScript modules, manifest, and icons to the learner's browser; it does not
-run the piano's logic. Inside the browser, local storage retains preferences,
-the Web Audio API produces sound, and the service worker manages a cache of
-app files. The cache allows previously installed app assets to be used offline.
+JavaScript modules, MIDI assets, manifest, and icons to the learner's browser;
+it does not run the piano's logic. Inside the browser, local storage retains
+preferences, the Web Audio API produces sound, and the service worker manages
+a cache of app files. The cache allows installed app assets to be used offline.
 
 ```mermaid
 flowchart LR
@@ -184,7 +281,9 @@ flowchart LR
     HTML[index.html]
     CSS[css/styles.css]
     App[js/app.js]
-    Catalog[js/data/songs.js]
+    Catalog[js/services/songCatalog.js]
+    Parser[js/services/midiParser.js]
+    MIDI[asset/midi index and scores]
     Model[js/domain/pianoModel.js]
     Audio[js/services/audioEngine.js]
     Scheduler[js/services/autoplayScheduler.js]
@@ -201,6 +300,8 @@ flowchart LR
     Server --> CSS
     Server --> App
     Server --> Catalog
+    Server --> Parser
+    Server --> MIDI
     Server --> Model
     Server --> Audio
     Server --> Scheduler
@@ -223,14 +324,16 @@ is not the supported run path.
 This diagram maps which parts of the code use other parts. An arrow points from
 the file or module that needs something to the file or module it depends on.
 The page starts the app module, which brings together the song data, piano
-calculations, audio, interface, and offline support. The dotted arrow indicates
-that the catalog supplies data to the app; the offline path shows how the
-service-worker bootstrap reaches the worker implementation.
+calculations, audio, interface, and offline support. The catalog loads the
+MIDI index and scores; the offline path shows how the service-worker
+bootstrap reaches the worker implementation.
 
 ```mermaid
 flowchart TD
     HTML[index.html] --> App[js/app.js]
-    App --> Catalog[js/data/songs.js]
+    App --> Catalog[js/services/songCatalog.js]
+    Catalog --> Parser[js/services/midiParser.js]
+    Catalog --> MIDI[asset/midi index and scores]
     App --> Model[js/domain/pianoModel.js]
     App --> Audio[js/services/audioEngine.js]
     App --> Scheduler[js/services/autoplayScheduler.js]
@@ -240,14 +343,15 @@ flowchart TD
     App --> Offline[js/services/offlineSupport.js]
     Offline --> Bootstrap[service-worker.js]
     Bootstrap --> Worker[js/serviceWorker.js]
+    Worker --> MIDI
     Keyboard --> Model
-    Catalog -. data only .-> App
 ```
 
 `app.js` is the composition root and owns application orchestration. The
-catalog is immutable data; the model contains pure calculations; the audio
-service owns Web Audio resources; the autoplay scheduler creates only upcoming
-voices and stops those still active or queued when playback ends. UI modules
+catalog loads immutable MIDI data; the parser and model contain pure
+calculations; the audio service owns Web Audio resources. The autoplay
+scheduler creates only upcoming voices and stops those still active or queued
+when playback ends. UI modules
 perform DOM presentation, sidebar transitions, and modal-dialog behavior. The
 dependency direction keeps domain calculations independent of browser rendering
 and audio side effects.
@@ -283,7 +387,10 @@ classDiagram
         +setupEventListeners()
     }
     class SongCatalog {
-        +SONGS
+        +loadSongCatalog()
+    }
+    class MidiParser {
+        +parseMidi(bytes)
     }
     class PianoModel {
         +noteName(midi)
@@ -313,7 +420,8 @@ classDiagram
         +closeModalDialog(dialog)
         +closeModalOnBackdrop(event)
     }
-    AppModule ..> SongCatalog : reads immutable data
+    AppModule ..> SongCatalog : loads immutable data
+    SongCatalog ..> MidiParser : parses scores
     AppModule ..> PianoModel : calculates keyboard state
     AppModule ..> AudioEngine : controls audio lifecycle
     AppModule ..> AutoplayScheduler : schedules autoplay

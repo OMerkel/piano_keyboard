@@ -1,9 +1,13 @@
 /** Application composition, mutable session state, and browser event handling. */
-import { SONGS } from "./data/songs.js";
-import { getDisplayedOctaves, noteName, SHORTCUT_CODES } from "./domain/pianoModel.js";
+import {
+  getDisplayedOctaves,
+  noteName,
+  SHORTCUT_CODES,
+} from "./domain/pianoModel.js";
 import { createAudioEngine } from "./services/audioEngine.js";
 import { createAutoplayScheduler } from "./services/autoplayScheduler.js";
 import { registerOfflineSupport } from "./services/offlineSupport.js";
+import { loadSongCatalog } from "./services/songCatalog.js";
 import {
   clearNoteParticles,
   renderGuide,
@@ -45,8 +49,12 @@ const elements = Object.freeze({
   statusText: requireElement("#status-text"),
   playingName: requireElement("#playing-name"),
   rangeLabel: requireElement("#range-label"),
-  octaveInputs: Object.freeze(Array.from(document.querySelectorAll('input[name="octaves"]'))),
+  octaveInputs: Object.freeze(
+    Array.from(document.querySelectorAll('input[name="octaves"]')),
+  ),
   playMode: requireElement("#play-mode"),
+  guideOption: requireElement('#play-mode option[value="guide"]'),
+  songLoadStatus: requireElement("#song-load-status"),
   songControls: requireElement("#song-controls"),
   songSelect: requireElement("#song-select"),
   restartSong: requireElement("#restart-song"),
@@ -58,14 +66,9 @@ if (elements.octaveInputs.length === 0) {
   throw new Error("The octave controls are missing from the piano page.");
 }
 
-const defaultSong = SONGS.find(({ id }) => id === DEFAULT_SONG_ID);
-if (!defaultSong) {
-  throw new Error(`The default song, "${DEFAULT_SONG_ID}", is missing from the catalog.`);
-}
-
 let appState = Object.freeze({
   selectedOctaves: loadOctaves(),
-  selectedSong: defaultSong,
+  selectedSong: null,
   songPosition: 0,
   autoplaySession: null,
 });
@@ -73,6 +76,7 @@ let appState = Object.freeze({
 const activeVoices = new Map();
 const activeShortcuts = new Map();
 const pendingStarts = new Map();
+let songs = Object.freeze([]);
 
 /**
  * Resolves a required page element or reports a broken page contract.
@@ -192,7 +196,13 @@ function selectOctaves(octaves) {
  */
 async function startAutoplay() {
   stopAllNotes();
-  const session = { notes: [], scheduler: null, frame: null, nextIndex: 0, currentKey: null };
+  const session = {
+    notes: [],
+    scheduler: null,
+    frame: null,
+    nextIndex: 0,
+    currentKey: null,
+  };
   updateState({ autoplaySession: session, songPosition: 0 });
   clearNoteParticles(elements.piano);
   renderGuideState();
@@ -204,7 +214,8 @@ async function startAutoplay() {
     }
 
     const song = appState.selectedSong;
-    const secondsPerTick = song.microsecondsPerBeat / 1000000 / song.ticksPerBeat;
+    const secondsPerTick =
+      song.microsecondsPerBeat / 1000000 / song.ticksPerBeat;
     let offset = 0;
     for (const note of song.notes) {
       const duration = note.durationTicks * secondsPerTick;
@@ -217,7 +228,8 @@ async function startAutoplay() {
       offset += note.stepTicks * secondsPerTick;
     }
 
-    const start = audioEngine.currentTime + 0.05 + song.leadInTicks * secondsPerTick;
+    const start =
+      audioEngine.currentTime + 0.05 + song.leadInTicks * secondsPerTick;
     for (const note of session.notes) {
       note.start += start;
       note.end += start;
@@ -279,7 +291,8 @@ async function startAutoplay() {
   function handleAutoplayError(error) {
     if (appState.autoplaySession === session) {
       stopAutoplay();
-      elements.guideStatus.textContent = "Autoplay unavailable. Please try again.";
+      elements.guideStatus.textContent =
+        "Autoplay unavailable. Please try again.";
       elements.statusText.textContent = "Audio unavailable";
     }
     console.error("Autoplay failed.", error);
@@ -313,7 +326,11 @@ function stopAutoplay() {
  * @param {Element} key - Key element associated with the note.
  */
 async function startNote(midi, key) {
-  if (appState.autoplaySession || activeVoices.has(midi) || pendingStarts.has(midi)) {
+  if (
+    appState.autoplaySession ||
+    activeVoices.has(midi) ||
+    pendingStarts.has(midi)
+  ) {
     return;
   }
 
@@ -514,7 +531,13 @@ function handleKeyDown(event) {
   const typingTarget =
     event.target instanceof Element &&
     event.target.closest("input, textarea, select, [contenteditable='true']");
-  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || typingTarget) {
+  if (
+    event.repeat ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.altKey ||
+    typingTarget
+  ) {
     return;
   }
 
@@ -586,7 +609,7 @@ function handlePlayModeChange() {
  * @param {Event} event - Song selector change event.
  */
 function handleSongChange(event) {
-  const song = SONGS.find(({ id }) => id === event.currentTarget.value);
+  const song = songs.find(({ id }) => id === event.currentTarget.value);
   if (!song) {
     throw new Error(`Unknown song selected: ${event.currentTarget.value}`);
   }
@@ -648,7 +671,7 @@ function setupEventListeners() {
  * Populates the song selector in locale-aware alphabetical order.
  */
 function setupSongSelector() {
-  [...SONGS]
+  [...songs]
     .sort((first, second) => first.title.localeCompare(second.title, "de"))
     .forEach((song) => {
       elements.songSelect.add(new Option(song.title, song.id));
@@ -656,6 +679,30 @@ function setupSongSelector() {
   elements.songSelect.value = appState.selectedSong.id;
 }
 
-setupSongSelector();
+/**
+ * Loads songs without blocking free play and reports unavailable catalogs.
+ */
+async function setupSongs() {
+  try {
+    const catalog = await loadSongCatalog();
+    const defaultSong =
+      catalog.find(({ id }) => id === DEFAULT_SONG_ID) ??
+      [...catalog].sort((a, b) => a.title.localeCompare(b.title, "de"))[0];
+    if (defaultSong.id !== DEFAULT_SONG_ID) {
+      console.warn(`Default song "${DEFAULT_SONG_ID}" is not in the catalog.`);
+    }
+    songs = catalog;
+    updateState({ selectedSong: defaultSong });
+    setupSongSelector();
+    elements.guideOption.disabled = false;
+    elements.songLoadStatus.hidden = true;
+  } catch (error) {
+    console.error("Could not load the song catalog.", error);
+    elements.songLoadStatus.textContent =
+      "Songs could not be loaded. Free play remains available.";
+  }
+}
+
 setupEventListeners();
 render();
+setupSongs();

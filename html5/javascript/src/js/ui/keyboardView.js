@@ -35,7 +35,8 @@ export function renderKeyboard({
     const pitch = midi % 12;
     const isBlack = BLACK_PITCHES.includes(pitch);
     const shortcutIndex = midi - 60;
-    const hasShortcut = shortcutIndex >= 0 && shortcutIndex < SHORTCUT_LABELS.length;
+    const hasShortcut =
+      shortcutIndex >= 0 && shortcutIndex < SHORTCUT_LABELS.length;
     const shortcut = hasShortcut
       ? `<span class="key-shortcut" aria-hidden="true">${SHORTCUT_LABELS[shortcutIndex]}</span>`
       : "";
@@ -80,7 +81,10 @@ export function renderGuide({
   songControls.hidden = !guiding;
   guideStatus.hidden = !guiding;
   autoplayButton.textContent = autoplaySession ? "Stop autoplay" : "Autoplay";
-  autoplayButton.setAttribute("aria-pressed", String(Boolean(autoplaySession)));
+  autoplayButton.setAttribute(
+    "aria-pressed",
+    String(Boolean(autoplaySession)),
+  );
   piano.inert = Boolean(autoplaySession);
   piano.querySelectorAll(".is-next").forEach((key) => {
     key.classList.remove("is-next");
@@ -103,13 +107,17 @@ export function renderGuide({
 
   const key = piano.querySelector(`[data-midi="${expected}"]`);
   if (!key) {
-    throw new Error(`The next guide note, MIDI ${expected}, is not on the keyboard.`);
+    throw new Error(
+      `The next guide note, MIDI ${expected}, is not on the keyboard.`,
+    );
   }
   key.classList.add("is-next");
   key.setAttribute("aria-description", "Next note in the selected song");
 
   const expanded =
-    displayedOctaves !== selectedOctaves ? " Keyboard temporarily expanded to two octaves." : "";
+    displayedOctaves !== selectedOctaves
+      ? ` Keyboard temporarily expanded to ${displayedOctaves} octaves.`
+      : "";
   guideStatus.textContent = `Next: ${noteName(expected)} · ${songPosition} of ${selectedSong.notes.length} notes played. Play the highlighted key.${expanded}`;
 }
 
@@ -129,7 +137,10 @@ export function showCorrectNoteParticles(key) {
     const particle = document.createElement("span");
     const angle = (index / 10) * Math.PI * 2;
     particle.style.setProperty("--particle-x", `${Math.cos(angle) * 30}px`);
-    particle.style.setProperty("--particle-y", `${Math.sin(angle) * 30 - 18}px`);
+    particle.style.setProperty(
+      "--particle-y",
+      `${Math.sin(angle) * 30 - 18}px`,
+    );
     burst.append(particle);
   }
 

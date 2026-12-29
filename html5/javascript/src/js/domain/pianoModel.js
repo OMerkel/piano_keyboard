@@ -101,11 +101,17 @@ export function getDisplayedOctaves(mode, selectedOctaves, selectedSong) {
     return selectedOctaves;
   }
 
-  const startMidi = getKeyboardStart(selectedOctaves);
-  const fits = selectedSong.notes.every(
-    ({ midi }) => midi >= startMidi && midi <= startMidi + selectedOctaves * 12,
-  );
-  return fits ? selectedOctaves : 2;
+  for (let octaves = selectedOctaves; octaves <= 3; octaves += 1) {
+    const startMidi = getKeyboardStart(octaves);
+    if (
+      selectedSong.notes.every(
+        ({ midi }) => midi >= startMidi && midi <= startMidi + octaves * 12,
+      )
+    ) {
+      return octaves;
+    }
+  }
+  throw new RangeError("The song does not fit the supported keyboard range.");
 }
 
 /**
@@ -116,9 +122,10 @@ export function getDisplayedOctaves(mode, selectedOctaves, selectedSong) {
 export function getKeyboardLayout(octaves) {
   const startMidi = getKeyboardStart(octaves);
   const noteCount = octaves * 12 + 1;
-  const whiteCount = Array.from({ length: noteCount }, (_, index) => startMidi + index).filter(
-    (midi) => WHITE_PITCHES.includes(midi % 12),
-  ).length;
+  const whiteCount = Array.from(
+    { length: noteCount },
+    (_, index) => startMidi + index,
+  ).filter((midi) => WHITE_PITCHES.includes(midi % 12)).length;
 
   return Object.freeze({ startMidi, noteCount, whiteCount });
 }

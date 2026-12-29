@@ -42,7 +42,7 @@
             <label class="control-field" for="play-mode">Play mode
               <select id="play-mode">
                 <option value="free">Free play</option>
-                <option value="guide">Guide mode</option>
+                <option value="guide" disabled>Guide mode</option>
               </select>
             </label>
             <div class="song-controls" id="song-controls" hidden>
@@ -53,6 +53,7 @@
               <button class="restart-button" id="restart-song" type="button">Restart</button>
             </div>
           </div>
+          <p class="guide-status" id="song-load-status" role="status" aria-live="polite">Loading songs...</p>
           <p class="guide-status" id="guide-status" role="status" aria-live="polite" hidden></p>
           <div class="instrument-heading">
             <div>
